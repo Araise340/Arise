@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../widgets/load_error_view.dart';
 import '../models/todo_item.dart';
+import '../utils/id.dart';
 import '../services/todo_storage_service.dart';
 
 class TodosScreen extends StatefulWidget {
@@ -14,14 +16,30 @@ class _TodosScreenState extends State<TodosScreen> {
   List<TodoItem> _allTodos = [];
   DateTime _currentDay = DateTime.now();
   bool _loading = true;
+  bool _loadError = false;
 
   static const _weekdays = [
-    'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag',
-    'Freitag', 'Samstag', 'Sonntag'
+    'Montag',
+    'Dienstag',
+    'Mittwoch',
+    'Donnerstag',
+    'Freitag',
+    'Samstag',
+    'Sonntag',
   ];
   static const _months = [
-    'Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
+    'Jan',
+    'Feb',
+    'Mär',
+    'Apr',
+    'Mai',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Dez',
   ];
 
   @override
@@ -31,14 +49,30 @@ class _TodosScreenState extends State<TodosScreen> {
   }
 
   Future<void> _load() async {
-    final todos = await _storage.loadTodos();
-    setState(() {
-      _allTodos = todos;
-      _loading = false;
-    });
+    try {
+      final loaded = await _storage.loadTodos();
+      if (!mounted) return;
+      setState(() {
+        _allTodos = loaded;
+        _loadError = false;
+        _loading = false;
+      });
+    } catch (_) {
+      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
+      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
+      // damit der gespeicherte Stand erhalten bleibt.
+      if (!mounted) return;
+      setState(() {
+        _loadError = true;
+        _loading = false;
+      });
+    }
   }
 
-  Future<void> _save() => _storage.saveTodos(_allTodos);
+  Future<void> _save() async {
+    if (_loadError) return;
+    await _storage.saveTodos(_allTodos);
+  }
 
   List<TodoItem> get _todosForDay =>
       _allTodos.where((t) => t.date == TodoItem.dateKey(_currentDay)).toList();
@@ -62,8 +96,9 @@ class _TodosScreenState extends State<TodosScreen> {
     return '${_weekdays[_currentDay.weekday - 1]}, ${_currentDay.day}. ${_months[_currentDay.month - 1]}';
   }
 
-  void _prevDay() =>
-      setState(() => _currentDay = _currentDay.subtract(const Duration(days: 1)));
+  void _prevDay() => setState(
+    () => _currentDay = _currentDay.subtract(const Duration(days: 1)),
+  );
 
   void _nextDay() {
     final next = _currentDay.add(const Duration(days: 1));
@@ -80,37 +115,47 @@ class _TodosScreenState extends State<TodosScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF111111),
-        title: const Text('Neue Aufgabe',
-            style: TextStyle(color: Colors.white, letterSpacing: 1)),
+        title: const Text(
+          'Neue Aufgabe',
+          style: TextStyle(color: Colors.white, letterSpacing: 1),
+        ),
         content: TextField(
           controller: controller,
           autofocus: true,
           style: const TextStyle(color: Colors.white),
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Was willst du erledigen?'),
+          decoration: const InputDecoration(
+            hintText: 'Was willst du erledigen?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen',
-                style: TextStyle(color: Colors.white38)),
+            child: const Text(
+              'Abbrechen',
+              style: TextStyle(color: Colors.white38),
+            ),
           ),
           TextButton(
             onPressed: () {
               final text = controller.text.trim();
               if (text.isEmpty) return;
               setState(() {
-                _allTodos.add(TodoItem(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  text: text,
-                  date: TodoItem.dateKey(_currentDay),
-                ));
+                _allTodos.add(
+                  TodoItem(
+                    id: newId(),
+                    text: text,
+                    date: TodoItem.dateKey(_currentDay),
+                  ),
+                );
               });
               _save();
               Navigator.pop(ctx);
             },
-            child: const Text('Hinzufügen',
-                style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Hinzufügen',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -141,21 +186,38 @@ class _TodosScreenState extends State<TodosScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loading
+      body: _loadError
+          ? LoadErrorView(
+              onRetry: () {
+                setState(() {
+                  _loading = true;
+                  _loadError = false;
+                });
+                _load();
+              },
+            )
+          : _loading
           ? const Center(
               child: CircularProgressIndicator(
-                  color: Colors.white, strokeWidth: 1))
+                color: Colors.white,
+                strokeWidth: 1,
+              ),
+            )
           : Column(
               children: [
                 // Date navigation
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 14),
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.chevron_left,
-                            color: Colors.white38),
+                        icon: const Icon(
+                          Icons.chevron_left,
+                          color: Colors.white38,
+                        ),
                         onPressed: _prevDay,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -183,9 +245,9 @@ class _TodosScreenState extends State<TodosScreen> {
                                     value: total > 0 ? done / total : 0,
                                     minHeight: 2,
                                     backgroundColor: const Color(0xFF2A2A2A),
-                                    valueColor:
-                                        const AlwaysStoppedAnimation(
-                                            Colors.white),
+                                    valueColor: const AlwaysStoppedAnimation(
+                                      Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -193,7 +255,9 @@ class _TodosScreenState extends State<TodosScreen> {
                               Text(
                                 '$done / $total erledigt',
                                 style: const TextStyle(
-                                    color: Colors.white38, fontSize: 10),
+                                  color: Colors.white38,
+                                  fontSize: 10,
+                                ),
                               ),
                             ],
                           ],
@@ -202,9 +266,7 @@ class _TodosScreenState extends State<TodosScreen> {
                       IconButton(
                         icon: Icon(
                           Icons.chevron_right,
-                          color: _isToday
-                              ? Colors.white12
-                              : Colors.white38,
+                          color: _isToday ? Colors.white12 : Colors.white38,
                         ),
                         onPressed: _isToday ? null : _nextDay,
                         padding: EdgeInsets.zero,
@@ -223,15 +285,18 @@ class _TodosScreenState extends State<TodosScreen> {
                                 : 'Keine Aufgaben für diesen Tag.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                                color: Colors.white24, fontSize: 15),
+                              color: Colors.white24,
+                              fontSize: 15,
+                            ),
                           ),
                         )
                       : ListView.separated(
-                          padding:
-                              const EdgeInsets.only(top: 8, bottom: 80),
+                          padding: const EdgeInsets.only(top: 8, bottom: 80),
                           itemCount: dayTodos.length,
                           separatorBuilder: (_, _) => const Divider(
-                              height: 1, color: Color(0xFF1A1A1A)),
+                            height: 1,
+                            color: Color(0xFF1A1A1A),
+                          ),
                           itemBuilder: (ctx, i) {
                             final todo = dayTodos[i];
                             return Dismissible(
@@ -242,19 +307,25 @@ class _TodosScreenState extends State<TodosScreen> {
                                 alignment: Alignment.centerRight,
                                 padding: const EdgeInsets.only(right: 28),
                                 color: Colors.black,
-                                child: const Icon(Icons.delete_outline,
-                                    color: Color(0xFF666666), size: 20),
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  color: Color(0xFF666666),
+                                  size: 20,
+                                ),
                               ),
                               child: InkWell(
                                 onTap: () => _toggle(todo),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 20, vertical: 16),
+                                    horizontal: 20,
+                                    vertical: 16,
+                                  ),
                                   child: Row(
                                     children: [
                                       AnimatedContainer(
                                         duration: const Duration(
-                                            milliseconds: 180),
+                                          milliseconds: 180,
+                                        ),
                                         width: 22,
                                         height: 22,
                                         decoration: BoxDecoration(
@@ -264,16 +335,19 @@ class _TodosScreenState extends State<TodosScreen> {
                                                 : Colors.white24,
                                             width: 1.5,
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                           color: todo.isDone
                                               ? Colors.white
                                               : Colors.transparent,
                                         ),
                                         child: todo.isDone
-                                            ? const Icon(Icons.check,
+                                            ? const Icon(
+                                                Icons.check,
                                                 size: 14,
-                                                color: Colors.black)
+                                                color: Colors.black,
+                                              )
                                             : null,
                                       ),
                                       const SizedBox(width: 16),
@@ -288,8 +362,7 @@ class _TodosScreenState extends State<TodosScreen> {
                                             decoration: todo.isDone
                                                 ? TextDecoration.lineThrough
                                                 : null,
-                                            decorationColor:
-                                                Colors.white30,
+                                            decorationColor: Colors.white30,
                                           ),
                                         ),
                                       ),
@@ -303,10 +376,12 @@ class _TodosScreenState extends State<TodosScreen> {
                 ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addTodo,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _loadError
+          ? null
+          : FloatingActionButton(
+              onPressed: _addTodo,
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }

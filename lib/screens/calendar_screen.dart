@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../widgets/load_error_view.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../models/calendar_event.dart';
+import '../utils/id.dart';
 import '../services/calendar_storage_service.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -16,14 +18,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
   DateTime _selectedDay = DateTime.now();
   DateTime _focusedDay = DateTime.now();
   bool _loading = true;
+  bool _loadError = false;
 
   static const _monthNames = [
-    'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+    'Januar',
+    'Februar',
+    'März',
+    'April',
+    'Mai',
+    'Juni',
+    'Juli',
+    'August',
+    'September',
+    'Oktober',
+    'November',
+    'Dezember',
   ];
   static const _monthNamesShort = [
-    'Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez',
+    'Jan',
+    'Feb',
+    'Mär',
+    'Apr',
+    'Mai',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Dez',
   ];
   static const _weekdaysShort = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -34,14 +57,30 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> _load() async {
-    final events = await _storage.loadEvents();
-    setState(() {
-      _events = events;
-      _loading = false;
-    });
+    try {
+      final loaded = await _storage.loadEvents();
+      if (!mounted) return;
+      setState(() {
+        _events = loaded;
+        _loadError = false;
+        _loading = false;
+      });
+    } catch (_) {
+      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
+      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
+      // damit der gespeicherte Stand erhalten bleibt.
+      if (!mounted) return;
+      setState(() {
+        _loadError = true;
+        _loading = false;
+      });
+    }
   }
 
-  Future<void> _save() => _storage.saveEvents(_events);
+  Future<void> _save() async {
+    if (_loadError) return;
+    await _storage.saveEvents(_events);
+  }
 
   List<CalendarEvent> _eventsForDay(DateTime day) {
     final key = CalendarEvent.dateKey(day);
@@ -64,7 +103,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         title: Text(
           _dayTitle(_selectedDay).toUpperCase(),
           style: const TextStyle(
-              color: Colors.white, letterSpacing: 1, fontSize: 14),
+            color: Colors.white,
+            letterSpacing: 1,
+            fontSize: 14,
+          ),
         ),
         content: TextField(
           controller: controller,
@@ -78,25 +120,31 @@ class _CalendarScreenState extends State<CalendarScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen',
-                style: TextStyle(color: Colors.white38)),
+            child: const Text(
+              'Abbrechen',
+              style: TextStyle(color: Colors.white38),
+            ),
           ),
           TextButton(
             onPressed: () {
               final text = controller.text.trim();
               if (text.isEmpty) return;
               setState(() {
-                _events.add(CalendarEvent(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  text: text,
-                  date: CalendarEvent.dateKey(_selectedDay),
-                ));
+                _events.add(
+                  CalendarEvent(
+                    id: newId(),
+                    text: text,
+                    date: CalendarEvent.dateKey(_selectedDay),
+                  ),
+                );
               });
               _save();
               Navigator.pop(ctx);
             },
-            child: const Text('Hinzufügen',
-                style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Hinzufügen',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -114,8 +162,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF111111),
-        title: const Text('Eintrag bearbeiten',
-            style: TextStyle(color: Colors.white, letterSpacing: 1)),
+        title: const Text(
+          'Eintrag bearbeiten',
+          style: TextStyle(color: Colors.white, letterSpacing: 1),
+        ),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -125,8 +175,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen',
-                style: TextStyle(color: Colors.white38)),
+            child: const Text(
+              'Abbrechen',
+              style: TextStyle(color: Colors.white38),
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -136,8 +188,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               _save();
               Navigator.pop(ctx);
             },
-            child: const Text('Speichern',
-                style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Speichern',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -156,10 +210,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loading
+      body: _loadError
+          ? LoadErrorView(
+              onRetry: () {
+                setState(() {
+                  _loading = true;
+                  _loadError = false;
+                });
+                _load();
+              },
+            )
+          : _loading
           ? const Center(
               child: CircularProgressIndicator(
-                  color: Colors.white, strokeWidth: 1))
+                color: Colors.white,
+                strokeWidth: 1,
+              ),
+            )
           : Column(
               children: [
                 TableCalendar(
@@ -180,7 +247,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       child: Text(
                         _weekdaysShort[day.weekday - 1],
                         style: const TextStyle(
-                            color: Colors.white24, fontSize: 11),
+                          color: Colors.white24,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                     headerTitleBuilder: (ctx, day) => Center(
@@ -197,17 +266,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ),
                   calendarStyle: CalendarStyle(
                     defaultTextStyle: const TextStyle(
-                        color: Colors.white70, fontSize: 13),
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
                     weekendTextStyle: const TextStyle(
-                        color: Colors.white70, fontSize: 13),
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
                     outsideTextStyle: const TextStyle(
-                        color: Colors.white12, fontSize: 13),
+                      color: Colors.white12,
+                      fontSize: 13,
+                    ),
                     todayDecoration: BoxDecoration(
                       border: Border.all(color: Colors.white38),
                       shape: BoxShape.circle,
                     ),
                     todayTextStyle: const TextStyle(
-                        color: Colors.white, fontSize: 13),
+                      color: Colors.white,
+                      fontSize: 13,
+                    ),
                     selectedDecoration: const BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
@@ -223,33 +300,44 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                     markerSize: 4,
                     markersMaxCount: 3,
-                    markerMargin:
-                        const EdgeInsets.symmetric(horizontal: 0.5),
+                    markerMargin: const EdgeInsets.symmetric(horizontal: 0.5),
                     cellMargin: const EdgeInsets.all(5),
                     outsideDaysVisible: false,
                   ),
                   headerStyle: const HeaderStyle(
                     formatButtonVisible: false,
                     titleCentered: true,
-                    leftChevronIcon: Icon(Icons.chevron_left,
-                        color: Colors.white38, size: 20),
-                    rightChevronIcon: Icon(Icons.chevron_right,
-                        color: Colors.white38, size: 20),
+                    leftChevronIcon: Icon(
+                      Icons.chevron_left,
+                      color: Colors.white38,
+                      size: 20,
+                    ),
+                    rightChevronIcon: Icon(
+                      Icons.chevron_right,
+                      color: Colors.white38,
+                      size: 20,
+                    ),
                     headerPadding: EdgeInsets.symmetric(vertical: 14),
                     titleTextStyle: TextStyle(fontSize: 0),
                   ),
                   daysOfWeekStyle: const DaysOfWeekStyle(
-                    weekdayStyle:
-                        TextStyle(color: Colors.white24, fontSize: 11),
-                    weekendStyle:
-                        TextStyle(color: Colors.white24, fontSize: 11),
+                    weekdayStyle: TextStyle(
+                      color: Colors.white24,
+                      fontSize: 11,
+                    ),
+                    weekendStyle: TextStyle(
+                      color: Colors.white24,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
                 // Selected day header
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 24, vertical: 12),
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
                   decoration: const BoxDecoration(
                     border: Border(
                       top: BorderSide(color: Color(0xFF1A1A1A)),
@@ -277,7 +365,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             Text(
                               'Hinzufügen',
                               style: TextStyle(
-                                  color: Colors.white38, fontSize: 11),
+                                color: Colors.white38,
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),
@@ -292,14 +382,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           child: Text(
                             'Kein Eintrag für diesen Tag.',
                             style: TextStyle(
-                                color: Colors.white24, fontSize: 14),
+                              color: Colors.white24,
+                              fontSize: 14,
+                            ),
                           ),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.only(top: 4, bottom: 40),
                           itemCount: selectedEvents.length,
                           separatorBuilder: (_, _) => const Divider(
-                              height: 1, color: Color(0xFF1A1A1A)),
+                            height: 1,
+                            color: Color(0xFF1A1A1A),
+                          ),
                           itemBuilder: (ctx, i) {
                             final event = selectedEvents[i];
                             return Dismissible(
@@ -310,14 +404,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 alignment: Alignment.centerRight,
                                 padding: const EdgeInsets.only(right: 28),
                                 color: Colors.black,
-                                child: const Icon(Icons.delete_outline,
-                                    color: Color(0xFF666666), size: 20),
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  color: Color(0xFF666666),
+                                  size: 20,
+                                ),
                               ),
                               child: InkWell(
                                 onLongPress: () => _editEvent(event),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 24, vertical: 16),
+                                    horizontal: 24,
+                                    vertical: 16,
+                                  ),
                                   child: Row(
                                     children: [
                                       Container(
@@ -348,10 +447,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addEvent,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _loadError
+          ? null
+          : FloatingActionButton(
+              onPressed: _addEvent,
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../widgets/load_error_view.dart';
 import '../models/habit.dart';
+import '../utils/id.dart';
 import '../services/habit_storage_service.dart';
 
 class HabitsScreen extends StatefulWidget {
@@ -13,6 +15,7 @@ class _HabitsScreenState extends State<HabitsScreen> {
   final _storage = HabitStorageService();
   List<Habit> _habits = [];
   bool _loading = true;
+  bool _loadError = false;
 
   @override
   void initState() {
@@ -21,14 +24,30 @@ class _HabitsScreenState extends State<HabitsScreen> {
   }
 
   Future<void> _load() async {
-    final habits = await _storage.loadHabits();
-    setState(() {
-      _habits = habits;
-      _loading = false;
-    });
+    try {
+      final loaded = await _storage.loadHabits();
+      if (!mounted) return;
+      setState(() {
+        _habits = loaded;
+        _loadError = false;
+        _loading = false;
+      });
+    } catch (_) {
+      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
+      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
+      // damit der gespeicherte Stand erhalten bleibt.
+      if (!mounted) return;
+      setState(() {
+        _loadError = true;
+        _loading = false;
+      });
+    }
   }
 
-  Future<void> _save() => _storage.saveHabits(_habits);
+  Future<void> _save() async {
+    if (_loadError) return;
+    await _storage.saveHabits(_habits);
+  }
 
   void _toggle(Habit habit) {
     setState(() {
@@ -47,8 +66,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF111111),
-        title: const Text('Neues Habit',
-            style: TextStyle(color: Colors.white, letterSpacing: 1)),
+        title: const Text(
+          'Neues Habit',
+          style: TextStyle(color: Colors.white, letterSpacing: 1),
+        ),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -61,24 +82,25 @@ class _HabitsScreenState extends State<HabitsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child:
-                const Text('Abbrechen', style: TextStyle(color: Colors.white38)),
+            child: const Text(
+              'Abbrechen',
+              style: TextStyle(color: Colors.white38),
+            ),
           ),
           TextButton(
             onPressed: () {
               final name = controller.text.trim();
               if (name.isEmpty) return;
               setState(() {
-                _habits.add(Habit(
-                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                  name: name,
-                ));
+                _habits.add(Habit(id: newId(), name: name));
               });
               _save();
               Navigator.pop(ctx);
             },
-            child:
-                const Text('Hinzufügen', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Hinzufügen',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -91,8 +113,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF111111),
-        title: const Text('Habit bearbeiten',
-            style: TextStyle(color: Colors.white, letterSpacing: 1)),
+        title: const Text(
+          'Habit bearbeiten',
+          style: TextStyle(color: Colors.white, letterSpacing: 1),
+        ),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -102,8 +126,10 @@ class _HabitsScreenState extends State<HabitsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child:
-                const Text('Abbrechen', style: TextStyle(color: Colors.white38)),
+            child: const Text(
+              'Abbrechen',
+              style: TextStyle(color: Colors.white38),
+            ),
           ),
           TextButton(
             onPressed: () {
@@ -113,16 +139,18 @@ class _HabitsScreenState extends State<HabitsScreen> {
               _save();
               Navigator.pop(ctx);
             },
-            child:
-                const Text('Speichern', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Speichern',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
     );
   }
 
-  void _deleteHabit(int index) {
-    setState(() => _habits.removeAt(index));
+  void _deleteHabit(Habit habit) {
+    setState(() => _habits.remove(habit));
     _save();
   }
 
@@ -141,10 +169,23 @@ class _HabitsScreenState extends State<HabitsScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loading
+      body: _loadError
+          ? LoadErrorView(
+              onRetry: () {
+                setState(() {
+                  _loading = true;
+                  _loadError = false;
+                });
+                _load();
+              },
+            )
+          : _loading
           ? const Center(
               child: CircularProgressIndicator(
-                  color: Colors.white, strokeWidth: 1))
+                color: Colors.white,
+                strokeWidth: 1,
+              ),
+            )
           : Column(
               children: [
                 // Progress bar
@@ -160,15 +201,18 @@ class _HabitsScreenState extends State<HabitsScreen> {
                             value: total > 0 ? done / total : 0,
                             minHeight: 2,
                             backgroundColor: const Color(0xFF2A2A2A),
-                            valueColor:
-                                const AlwaysStoppedAnimation(Colors.white),
+                            valueColor: const AlwaysStoppedAnimation(
+                              Colors.white,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '$done / $total heute erledigt',
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 11),
+                            color: Colors.white38,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ),
@@ -179,13 +223,14 @@ class _HabitsScreenState extends State<HabitsScreen> {
                           child: Text(
                             'Keine Habits vorhanden.\nTippe + um zu starten.',
                             textAlign: TextAlign.center,
-                            style:
-                                TextStyle(color: Colors.white24, fontSize: 15),
+                            style: TextStyle(
+                              color: Colors.white24,
+                              fontSize: 15,
+                            ),
                           ),
                         )
                       : ReorderableListView.builder(
-                          padding:
-                              const EdgeInsets.only(top: 8, bottom: 80),
+                          padding: const EdgeInsets.only(top: 8, bottom: 80),
                           itemCount: _habits.length,
                           onReorder: (oldIndex, newIndex) {
                             setState(() {
@@ -204,17 +249,19 @@ class _HabitsScreenState extends State<HabitsScreen> {
                               done: done,
                               onToggle: () => _toggle(habit),
                               onEdit: () => _editHabit(habit),
-                              onDelete: () => _deleteHabit(i),
+                              onDelete: () => _deleteHabit(habit),
                             );
                           },
                         ),
                 ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addHabit,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _loadError
+          ? null
+          : FloatingActionButton(
+              onPressed: _addHabit,
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }
@@ -245,8 +292,11 @@ class _HabitTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 28),
         color: Colors.black,
-        child: const Icon(Icons.delete_outline,
-            color: Color(0xFF666666), size: 20),
+        child: const Icon(
+          Icons.delete_outline,
+          color: Color(0xFF666666),
+          size: 20,
+        ),
       ),
       child: Column(
         children: [
@@ -254,8 +304,7 @@ class _HabitTile extends StatelessWidget {
             onTap: onToggle,
             onLongPress: onEdit,
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
                 children: [
                   // Checkbox
@@ -272,8 +321,7 @@ class _HabitTile extends StatelessWidget {
                       color: done ? Colors.white : Colors.transparent,
                     ),
                     child: done
-                        ? const Icon(Icons.check,
-                            size: 14, color: Colors.black)
+                        ? const Icon(Icons.check, size: 14, color: Colors.black)
                         : null,
                   ),
                   const SizedBox(width: 16),
@@ -283,12 +331,10 @@ class _HabitTile extends StatelessWidget {
                       habit.name,
                       style: TextStyle(
                         color: done ? Colors.white30 : Colors.white,
-                        decoration:
-                            done ? TextDecoration.lineThrough : null,
+                        decoration: done ? TextDecoration.lineThrough : null,
                         decorationColor: Colors.white30,
                         fontSize: 15,
-                        fontWeight:
-                            done ? FontWeight.w400 : FontWeight.w500,
+                        fontWeight: done ? FontWeight.w400 : FontWeight.w500,
                       ),
                     ),
                   ),
@@ -297,7 +343,9 @@ class _HabitTile extends StatelessWidget {
                   if (habit.streak > 1)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.white12),
                         borderRadius: BorderRadius.circular(4),
@@ -305,8 +353,7 @@ class _HabitTile extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('🔥',
-                              style: TextStyle(fontSize: 10)),
+                          const Text('🔥', style: TextStyle(fontSize: 10)),
                           const SizedBox(width: 3),
                           Text(
                             '${habit.streak}',
@@ -321,8 +368,11 @@ class _HabitTile extends StatelessWidget {
                     ),
                   const SizedBox(width: 8),
                   // Drag handle
-                  const Icon(Icons.drag_handle,
-                      color: Colors.white12, size: 18),
+                  const Icon(
+                    Icons.drag_handle,
+                    color: Colors.white12,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
