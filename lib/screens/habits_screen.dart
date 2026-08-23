@@ -149,78 +149,81 @@ class _HabitsScreenState extends State<HabitsScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loadError
-          ? LoadErrorView(onRetry: () => _data.reload(Domain.habits))
-          : Column(
-              children: [
-                // Progress bar
-                if (total > 0)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(
-                            value: total > 0 ? done / total : 0,
-                            minHeight: 2,
-                            backgroundColor: const Color(0xFF2A2A2A),
-                            valueColor: const AlwaysStoppedAnimation(
-                              Colors.white,
+      body: SafeArea(
+        top: false,
+        child: _loadError
+            ? LoadErrorView(onRetry: () => _data.reload(Domain.habits))
+            : Column(
+                children: [
+                  // Progress bar
+                  if (total > 0)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: total > 0 ? done / total : 0,
+                              minHeight: 2,
+                              backgroundColor: const Color(0xFF2A2A2A),
+                              valueColor: const AlwaysStoppedAnimation(
+                                Colors.white,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '$done / $total heute erledigt',
-                          style: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 11,
+                          const SizedBox(height: 8),
+                          Text(
+                            '$done / $total heute erledigt',
+                            style: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 11,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                Expanded(
-                  child: _habits.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Keine Habits vorhanden.\nTippe + um zu starten.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white24,
-                              fontSize: 15,
+                  Expanded(
+                    child: _habits.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Keine Habits vorhanden.\nTippe + um zu starten.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white24,
+                                fontSize: 15,
+                              ),
                             ),
+                          )
+                        : ReorderableListView.builder(
+                            padding: const EdgeInsets.only(top: 8, bottom: 80),
+                            itemCount: _habits.length,
+                            onReorder: (oldIndex, newIndex) {
+                              setState(() {
+                                if (newIndex > oldIndex) newIndex--;
+                                final item = _habits.removeAt(oldIndex);
+                                _habits.insert(newIndex, item);
+                              });
+                              _save();
+                            },
+                            itemBuilder: (ctx, i) {
+                              final habit = _habits[i];
+                              final done = habit.isDoneToday;
+                              return _HabitTile(
+                                key: Key(habit.id),
+                                habit: habit,
+                                done: done,
+                                onToggle: () => _toggle(habit),
+                                onEdit: () => _editHabit(habit),
+                                onDelete: () => _deleteHabit(habit),
+                              );
+                            },
                           ),
-                        )
-                      : ReorderableListView.builder(
-                          padding: const EdgeInsets.only(top: 8, bottom: 80),
-                          itemCount: _habits.length,
-                          onReorder: (oldIndex, newIndex) {
-                            setState(() {
-                              if (newIndex > oldIndex) newIndex--;
-                              final item = _habits.removeAt(oldIndex);
-                              _habits.insert(newIndex, item);
-                            });
-                            _save();
-                          },
-                          itemBuilder: (ctx, i) {
-                            final habit = _habits[i];
-                            final done = habit.isDoneToday;
-                            return _HabitTile(
-                              key: Key(habit.id),
-                              habit: habit,
-                              done: done,
-                              onToggle: () => _toggle(habit),
-                              onEdit: () => _editHabit(habit),
-                              onDelete: () => _deleteHabit(habit),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+      ),
       floatingActionButton: _loadError
           ? null
           : FloatingActionButton(

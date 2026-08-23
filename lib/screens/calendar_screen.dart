@@ -190,228 +190,231 @@ class _CalendarScreenState extends State<CalendarScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loadError
-          ? LoadErrorView(onRetry: () => _data.reload(Domain.calendar))
-          : Column(
-              children: [
-                TableCalendar(
-                  firstDay: DateTime(2020),
-                  lastDay: DateTime(2100),
-                  focusedDay: _focusedDay,
-                  selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-                  onDaySelected: (selected, focused) {
-                    setState(() {
-                      _selectedDay = selected;
-                      _focusedDay = focused;
-                    });
-                  },
-                  onPageChanged: (focused) => _focusedDay = focused,
-                  eventLoader: (day) => _eventsForDay(day),
-                  calendarBuilders: CalendarBuilders(
-                    dowBuilder: (ctx, day) => Center(
-                      child: Text(
-                        _weekdaysShort[day.weekday - 1],
-                        style: const TextStyle(
-                          color: Colors.white24,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                    headerTitleBuilder: (ctx, day) => Center(
-                      child: Text(
-                        '${_monthNames[day.month - 1].toUpperCase()} ${day.year}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 3,
-                        ),
-                      ),
-                    ),
-                  ),
-                  calendarStyle: CalendarStyle(
-                    defaultTextStyle: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                    ),
-                    weekendTextStyle: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13,
-                    ),
-                    outsideTextStyle: const TextStyle(
-                      color: Colors.white12,
-                      fontSize: 13,
-                    ),
-                    todayDecoration: BoxDecoration(
-                      border: Border.all(color: Colors.white38),
-                      shape: BoxShape.circle,
-                    ),
-                    todayTextStyle: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                    ),
-                    selectedDecoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    selectedTextStyle: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    markerDecoration: const BoxDecoration(
-                      color: Colors.white54,
-                      shape: BoxShape.circle,
-                    ),
-                    markerSize: 4,
-                    markersMaxCount: 3,
-                    markerMargin: const EdgeInsets.symmetric(horizontal: 0.5),
-                    cellMargin: const EdgeInsets.all(5),
-                    outsideDaysVisible: false,
-                  ),
-                  headerStyle: const HeaderStyle(
-                    formatButtonVisible: false,
-                    titleCentered: true,
-                    leftChevronIcon: Icon(
-                      Icons.chevron_left,
-                      color: Colors.white38,
-                      size: 20,
-                    ),
-                    rightChevronIcon: Icon(
-                      Icons.chevron_right,
-                      color: Colors.white38,
-                      size: 20,
-                    ),
-                    headerPadding: EdgeInsets.symmetric(vertical: 14),
-                    titleTextStyle: TextStyle(fontSize: 0),
-                  ),
-                  daysOfWeekStyle: const DaysOfWeekStyle(
-                    weekdayStyle: TextStyle(
-                      color: Colors.white24,
-                      fontSize: 11,
-                    ),
-                    weekendStyle: TextStyle(
-                      color: Colors.white24,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-                // Selected day header
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 12,
-                  ),
-                  decoration: const BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: Color(0xFF1A1A1A)),
-                      bottom: BorderSide(color: Color(0xFF1A1A1A)),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        _dayTitle(_selectedDay).toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white54,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: _addEvent,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.add, color: Colors.white38, size: 16),
-                            SizedBox(width: 4),
-                            Text(
-                              'Hinzufügen',
-                              style: TextStyle(
-                                color: Colors.white38,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Events for selected day
-                Expanded(
-                  child: selectedEvents.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Kein Eintrag für diesen Tag.',
-                            style: TextStyle(
-                              color: Colors.white24,
-                              fontSize: 14,
-                            ),
+      body: SafeArea(
+        top: false,
+        child: _loadError
+            ? LoadErrorView(onRetry: () => _data.reload(Domain.calendar))
+            : Column(
+                children: [
+                  TableCalendar(
+                    firstDay: DateTime(2020),
+                    lastDay: DateTime(2100),
+                    focusedDay: _focusedDay,
+                    selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+                    onDaySelected: (selected, focused) {
+                      setState(() {
+                        _selectedDay = selected;
+                        _focusedDay = focused;
+                      });
+                    },
+                    onPageChanged: (focused) => _focusedDay = focused,
+                    eventLoader: (day) => _eventsForDay(day),
+                    calendarBuilders: CalendarBuilders(
+                      dowBuilder: (ctx, day) => Center(
+                        child: Text(
+                          _weekdaysShort[day.weekday - 1],
+                          style: const TextStyle(
+                            color: Colors.white24,
+                            fontSize: 11,
                           ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.only(top: 4, bottom: 40),
-                          itemCount: selectedEvents.length,
-                          separatorBuilder: (_, _) => const Divider(
-                            height: 1,
-                            color: Color(0xFF1A1A1A),
+                        ),
+                      ),
+                      headerTitleBuilder: (ctx, day) => Center(
+                        child: Text(
+                          '${_monthNames[day.month - 1].toUpperCase()} ${day.year}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 3,
                           ),
-                          itemBuilder: (ctx, i) {
-                            final event = selectedEvents[i];
-                            return Dismissible(
-                              key: Key(event.id),
-                              direction: DismissDirection.endToStart,
-                              onDismissed: (_) => _deleteEvent(event),
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 28),
-                                color: Colors.black,
-                                child: const Icon(
-                                  Icons.delete_outline,
-                                  color: Color(0xFF666666),
-                                  size: 20,
+                        ),
+                      ),
+                    ),
+                    calendarStyle: CalendarStyle(
+                      defaultTextStyle: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                      weekendTextStyle: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                      outsideTextStyle: const TextStyle(
+                        color: Colors.white12,
+                        fontSize: 13,
+                      ),
+                      todayDecoration: BoxDecoration(
+                        border: Border.all(color: Colors.white38),
+                        shape: BoxShape.circle,
+                      ),
+                      todayTextStyle: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                      ),
+                      selectedDecoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      selectedTextStyle: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      markerDecoration: const BoxDecoration(
+                        color: Colors.white54,
+                        shape: BoxShape.circle,
+                      ),
+                      markerSize: 4,
+                      markersMaxCount: 3,
+                      markerMargin: const EdgeInsets.symmetric(horizontal: 0.5),
+                      cellMargin: const EdgeInsets.all(5),
+                      outsideDaysVisible: false,
+                    ),
+                    headerStyle: const HeaderStyle(
+                      formatButtonVisible: false,
+                      titleCentered: true,
+                      leftChevronIcon: Icon(
+                        Icons.chevron_left,
+                        color: Colors.white38,
+                        size: 20,
+                      ),
+                      rightChevronIcon: Icon(
+                        Icons.chevron_right,
+                        color: Colors.white38,
+                        size: 20,
+                      ),
+                      headerPadding: EdgeInsets.symmetric(vertical: 14),
+                      titleTextStyle: TextStyle(fontSize: 0),
+                    ),
+                    daysOfWeekStyle: const DaysOfWeekStyle(
+                      weekdayStyle: TextStyle(
+                        color: Colors.white24,
+                        fontSize: 11,
+                      ),
+                      weekendStyle: TextStyle(
+                        color: Colors.white24,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  // Selected day header
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: Color(0xFF1A1A1A)),
+                        bottom: BorderSide(color: Color(0xFF1A1A1A)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          _dayTitle(_selectedDay).toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        const Spacer(),
+                        GestureDetector(
+                          onTap: _addEvent,
+                          child: const Row(
+                            children: [
+                              Icon(Icons.add, color: Colors.white38, size: 16),
+                              SizedBox(width: 4),
+                              Text(
+                                'Hinzufügen',
+                                style: TextStyle(
+                                  color: Colors.white38,
+                                  fontSize: 11,
                                 ),
                               ),
-                              child: InkWell(
-                                onLongPress: () => _editEvent(event),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 24,
-                                    vertical: 16,
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Events for selected day
+                  Expanded(
+                    child: selectedEvents.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Kein Eintrag für diesen Tag.',
+                              style: TextStyle(
+                                color: Colors.white24,
+                                fontSize: 14,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.only(top: 4, bottom: 40),
+                            itemCount: selectedEvents.length,
+                            separatorBuilder: (_, _) => const Divider(
+                              height: 1,
+                              color: Color(0xFF1A1A1A),
+                            ),
+                            itemBuilder: (ctx, i) {
+                              final event = selectedEvents[i];
+                              return Dismissible(
+                                key: Key(event.id),
+                                direction: DismissDirection.endToStart,
+                                onDismissed: (_) => _deleteEvent(event),
+                                background: Container(
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.only(right: 28),
+                                  color: Colors.black,
+                                  child: const Icon(
+                                    Icons.delete_outline,
+                                    color: Color(0xFF666666),
+                                    size: 20,
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 4,
-                                        height: 4,
-                                        decoration: const BoxDecoration(
-                                          color: Colors.white54,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Text(
-                                          event.text,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14,
+                                ),
+                                child: InkWell(
+                                  onLongPress: () => _editEvent(event),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                      vertical: 16,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 4,
+                                          height: 4,
+                                          decoration: const BoxDecoration(
+                                            color: Colors.white54,
+                                            shape: BoxShape.circle,
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Text(
+                                            event.text,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+      ),
       floatingActionButton: _loadError
           ? null
           : FloatingActionButton(

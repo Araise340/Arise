@@ -166,181 +166,184 @@ class _TodosScreenState extends State<TodosScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loadError
-          ? LoadErrorView(onRetry: () => _data.reload(Domain.todos))
-          : Column(
-              children: [
-                // Date navigation
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(
-                          Icons.chevron_left,
-                          color: Colors.white38,
+      body: SafeArea(
+        top: false,
+        child: _loadError
+            ? LoadErrorView(onRetry: () => _data.reload(Domain.todos))
+            : Column(
+                children: [
+                  // Date navigation
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.chevron_left,
+                            color: Colors.white38,
+                          ),
+                          onPressed: _prevDay,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
                         ),
-                        onPressed: _prevDay,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            Text(
-                              _dayLabel,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.5,
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Text(
+                                _dayLabel,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
-                            ),
-                            if (total > 0) ...[
-                              const SizedBox(height: 6),
-                              SizedBox(
-                                width: 160,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: LinearProgressIndicator(
-                                    value: total > 0 ? done / total : 0,
-                                    minHeight: 2,
-                                    backgroundColor: const Color(0xFF2A2A2A),
-                                    valueColor: const AlwaysStoppedAnimation(
-                                      Colors.white,
+                              if (total > 0) ...[
+                                const SizedBox(height: 6),
+                                SizedBox(
+                                  width: 160,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(2),
+                                    child: LinearProgressIndicator(
+                                      value: total > 0 ? done / total : 0,
+                                      minHeight: 2,
+                                      backgroundColor: const Color(0xFF2A2A2A),
+                                      valueColor: const AlwaysStoppedAnimation(
+                                        Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '$done / $total erledigt',
-                                style: const TextStyle(
-                                  color: Colors.white38,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.chevron_right,
-                          color: _isToday ? Colors.white12 : Colors.white38,
-                        ),
-                        onPressed: _isToday ? null : _nextDay,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(height: 1, color: const Color(0xFF1A1A1A)),
-                Expanded(
-                  child: dayTodos.isEmpty
-                      ? Center(
-                          child: Text(
-                            _isToday
-                                ? 'Was willst du heute erledigen?\nTippe + um zu starten.'
-                                : 'Keine Aufgaben für diesen Tag.',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white24,
-                              fontSize: 15,
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.only(top: 8, bottom: 80),
-                          itemCount: dayTodos.length,
-                          separatorBuilder: (_, _) => const Divider(
-                            height: 1,
-                            color: Color(0xFF1A1A1A),
-                          ),
-                          itemBuilder: (ctx, i) {
-                            final todo = dayTodos[i];
-                            return Dismissible(
-                              key: Key(todo.id),
-                              direction: DismissDirection.endToStart,
-                              onDismissed: (_) => _delete(todo),
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 28),
-                                color: Colors.black,
-                                child: const Icon(
-                                  Icons.delete_outline,
-                                  color: Color(0xFF666666),
-                                  size: 20,
-                                ),
-                              ),
-                              child: InkWell(
-                                onTap: () => _toggle(todo),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 16,
+                                const SizedBox(height: 4),
+                                Text(
+                                  '$done / $total erledigt',
+                                  style: const TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 10,
                                   ),
-                                  child: Row(
-                                    children: [
-                                      AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 180,
-                                        ),
-                                        width: 22,
-                                        height: 22,
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.chevron_right,
+                            color: _isToday ? Colors.white12 : Colors.white38,
+                          ),
+                          onPressed: _isToday ? null : _nextDay,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(height: 1, color: const Color(0xFF1A1A1A)),
+                  Expanded(
+                    child: dayTodos.isEmpty
+                        ? Center(
+                            child: Text(
+                              _isToday
+                                  ? 'Was willst du heute erledigen?\nTippe + um zu starten.'
+                                  : 'Keine Aufgaben für diesen Tag.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white24,
+                                fontSize: 15,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.only(top: 8, bottom: 80),
+                            itemCount: dayTodos.length,
+                            separatorBuilder: (_, _) => const Divider(
+                              height: 1,
+                              color: Color(0xFF1A1A1A),
+                            ),
+                            itemBuilder: (ctx, i) {
+                              final todo = dayTodos[i];
+                              return Dismissible(
+                                key: Key(todo.id),
+                                direction: DismissDirection.endToStart,
+                                onDismissed: (_) => _delete(todo),
+                                background: Container(
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.only(right: 28),
+                                  color: Colors.black,
+                                  child: const Icon(
+                                    Icons.delete_outline,
+                                    color: Color(0xFF666666),
+                                    size: 20,
+                                  ),
+                                ),
+                                child: InkWell(
+                                  onTap: () => _toggle(todo),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 16,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 180,
+                                          ),
+                                          width: 22,
+                                          height: 22,
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: todo.isDone
+                                                  ? Colors.white
+                                                  : Colors.white24,
+                                              width: 1.5,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
                                             color: todo.isDone
                                                 ? Colors.white
-                                                : Colors.white24,
-                                            width: 1.5,
+                                                : Colors.transparent,
                                           ),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                          color: todo.isDone
-                                              ? Colors.white
-                                              : Colors.transparent,
+                                          child: todo.isDone
+                                              ? const Icon(
+                                                  Icons.check,
+                                                  size: 14,
+                                                  color: Colors.black,
+                                                )
+                                              : null,
                                         ),
-                                        child: todo.isDone
-                                            ? const Icon(
-                                                Icons.check,
-                                                size: 14,
-                                                color: Colors.black,
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: Text(
-                                          todo.text,
-                                          style: TextStyle(
-                                            color: todo.isDone
-                                                ? Colors.white30
-                                                : Colors.white,
-                                            fontSize: 15,
-                                            decoration: todo.isDone
-                                                ? TextDecoration.lineThrough
-                                                : null,
-                                            decorationColor: Colors.white30,
+                                        const SizedBox(width: 16),
+                                        Expanded(
+                                          child: Text(
+                                            todo.text,
+                                            style: TextStyle(
+                                              color: todo.isDone
+                                                  ? Colors.white30
+                                                  : Colors.white,
+                                              fontSize: 15,
+                                              decoration: todo.isDone
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
+                                              decorationColor: Colors.white30,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+      ),
       floatingActionButton: _loadError
           ? null
           : FloatingActionButton(

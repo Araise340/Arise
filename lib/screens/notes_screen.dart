@@ -134,104 +134,107 @@ class _NotesScreenState extends State<NotesScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loadError
-          ? LoadErrorView(onRetry: () => _data.reload(Domain.notes))
-          : _categories.isEmpty
-          ? const Center(
-              child: Text(
-                'Keine Notizen vorhanden.\nTippe + um zu starten.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white24, fontSize: 15),
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.only(top: 8, bottom: 80),
-              itemCount: _categories.length,
-              separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: Color(0xFF1A1A1A)),
-              itemBuilder: (ctx, i) {
-                final cat = _categories[i];
-                final hasContent = cat.content.trim().isNotEmpty;
-                final preview = hasContent
-                    ? cat.content.trim().replaceAll('\n', ' ')
-                    : 'Leer';
+      body: SafeArea(
+        top: false,
+        child: _loadError
+            ? LoadErrorView(onRetry: () => _data.reload(Domain.notes))
+            : _categories.isEmpty
+            ? const Center(
+                child: Text(
+                  'Keine Notizen vorhanden.\nTippe + um zu starten.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white24, fontSize: 15),
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.only(top: 8, bottom: 80),
+                itemCount: _categories.length,
+                separatorBuilder: (_, _) =>
+                    const Divider(height: 1, color: Color(0xFF1A1A1A)),
+                itemBuilder: (ctx, i) {
+                  final cat = _categories[i];
+                  final hasContent = cat.content.trim().isNotEmpty;
+                  final preview = hasContent
+                      ? cat.content.trim().replaceAll('\n', ' ')
+                      : 'Leer';
 
-                return InkWell(
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => NoteDetailScreen(
-                          category: cat,
-                          onChanged: () {
-                            // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
-                            // Dann kann dieser Screen bereits abgebaut sein — speichern
-                            // muss trotzdem passieren, damit die letzte Eingabe nicht
-                            // verloren geht.
-                            if (mounted) setState(() {});
-                            _save();
-                          },
-                        ),
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  onLongPress: () => _confirmDelete(cat),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 18,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                cat.name.toUpperCase(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                  letterSpacing: 2,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                preview,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: hasContent
-                                      ? Colors.white38
-                                      : Colors.white24,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _formatDate(cat.lastModified),
-                                style: const TextStyle(
-                                  color: Colors.white24,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ],
+                  return InkWell(
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NoteDetailScreen(
+                            category: cat,
+                            onChanged: () {
+                              // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
+                              // Dann kann dieser Screen bereits abgebaut sein — speichern
+                              // muss trotzdem passieren, damit die letzte Eingabe nicht
+                              // verloren geht.
+                              if (mounted) setState(() {});
+                              _save();
+                            },
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: Colors.white24,
-                          size: 20,
-                        ),
-                      ],
+                      );
+                      setState(() {});
+                    },
+                    onLongPress: () => _confirmDelete(cat),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 18,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cat.name.toUpperCase(),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  preview,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: hasContent
+                                        ? Colors.white38
+                                        : Colors.white24,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _formatDate(cat.lastModified),
+                                  style: const TextStyle(
+                                    color: Colors.white24,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: Colors.white24,
+                            size: 20,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
+      ),
       floatingActionButton: _loadError
           ? null
           : FloatingActionButton(

@@ -92,27 +92,30 @@ class _DreamDetailScreenState extends State<DreamDetailScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: TextField(
-          controller: _controller,
-          onChanged: _onChanged,
-          autofocus: widget.entry.content.isEmpty,
-          maxLines: null,
-          expands: true,
-          textAlignVertical: TextAlignVertical.top,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            height: 1.7,
-            letterSpacing: 0.2,
-          ),
-          decoration: const InputDecoration(
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            hintText: 'Was hast du heute Nacht geträumt?',
-            hintStyle: TextStyle(color: Colors.white24, fontSize: 15),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: TextField(
+            controller: _controller,
+            onChanged: _onChanged,
+            autofocus: widget.entry.content.isEmpty,
+            maxLines: null,
+            expands: true,
+            textAlignVertical: TextAlignVertical.top,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              height: 1.7,
+              letterSpacing: 0.2,
+            ),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              hintText: 'Was hast du heute Nacht geträumt?',
+              hintStyle: TextStyle(color: Colors.white24, fontSize: 15),
+            ),
           ),
         ),
       ),

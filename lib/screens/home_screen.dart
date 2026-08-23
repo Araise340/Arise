@@ -124,112 +124,115 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _loadError
-          ? LoadErrorView(onRetry: () => _data.reload(Domain.training))
-          : _categories.isEmpty
-          ? const Center(
-              child: Text(
-                'Keine Kategorien vorhanden.\nTippe + um zu starten.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white24, fontSize: 15),
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.only(top: 8, bottom: 80),
-              itemCount: _categories.length,
-              separatorBuilder: (_, __) =>
-                  const Divider(height: 1, color: Color(0xFF1A1A1A)),
-              itemBuilder: (ctx, i) {
-                final cat = _categories[i];
-                final total = cat.exercises.length;
-                final done = cat.exercises.where((e) => e.isDoneToday).length;
-                final pct = total > 0 ? done / total : 0.0;
+      body: SafeArea(
+        top: false,
+        child: _loadError
+            ? LoadErrorView(onRetry: () => _data.reload(Domain.training))
+            : _categories.isEmpty
+            ? const Center(
+                child: Text(
+                  'Keine Kategorien vorhanden.\nTippe + um zu starten.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white24, fontSize: 15),
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.only(top: 8, bottom: 80),
+                itemCount: _categories.length,
+                separatorBuilder: (_, __) =>
+                    const Divider(height: 1, color: Color(0xFF1A1A1A)),
+                itemBuilder: (ctx, i) {
+                  final cat = _categories[i];
+                  final total = cat.exercises.length;
+                  final done = cat.exercises.where((e) => e.isDoneToday).length;
+                  final pct = total > 0 ? done / total : 0.0;
 
-                return InkWell(
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => CategoryScreen(
-                          category: cat,
-                          onChanged: () {
-                            // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
-                            // Dann kann dieser Screen bereits abgebaut sein — speichern
-                            // muss trotzdem passieren, damit die letzte Eingabe nicht
-                            // verloren geht.
-                            if (mounted) setState(() {});
-                            _save();
-                          },
-                        ),
-                      ),
-                    );
-                    setState(() {});
-                  },
-                  onLongPress: () => _confirmDelete(cat),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 18,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                cat.name.toUpperCase(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                  letterSpacing: 2,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              if (total > 0) ...[
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: LinearProgressIndicator(
-                                    value: pct,
-                                    minHeight: 2,
-                                    backgroundColor: const Color(0xFF2A2A2A),
-                                    valueColor: const AlwaysStoppedAnimation(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '$done / $total Übungen',
-                                  style: const TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ] else
-                                const Text(
-                                  'Keine Übungen',
-                                  style: TextStyle(
-                                    color: Colors.white24,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                            ],
+                  return InkWell(
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CategoryScreen(
+                            category: cat,
+                            onChanged: () {
+                              // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
+                              // Dann kann dieser Screen bereits abgebaut sein — speichern
+                              // muss trotzdem passieren, damit die letzte Eingabe nicht
+                              // verloren geht.
+                              if (mounted) setState(() {});
+                              _save();
+                            },
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: Colors.white24,
-                          size: 20,
-                        ),
-                      ],
+                      );
+                      setState(() {});
+                    },
+                    onLongPress: () => _confirmDelete(cat),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 18,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cat.name.toUpperCase(),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                if (total > 0) ...[
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(2),
+                                    child: LinearProgressIndicator(
+                                      value: pct,
+                                      minHeight: 2,
+                                      backgroundColor: const Color(0xFF2A2A2A),
+                                      valueColor: const AlwaysStoppedAnimation(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '$done / $total Übungen',
+                                    style: const TextStyle(
+                                      color: Colors.white38,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ] else
+                                  const Text(
+                                    'Keine Übungen',
+                                    style: TextStyle(
+                                      color: Colors.white24,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: Colors.white24,
+                            size: 20,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
+      ),
       floatingActionButton: _loadError
           ? null
           : FloatingActionButton(

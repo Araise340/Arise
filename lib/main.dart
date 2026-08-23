@@ -6,10 +6,20 @@ import 'state/app_scope.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Seit Android 15 zeichnet das System seine Leisten immer über die App
+  // (Edge-to-Edge ist erzwungen, ab API 36 gibt es kein Opt-out mehr). Wir
+  // schalten es deshalb bewusst überall ein, damit sich alle Versionen gleich
+  // verhalten, und machen beide Leisten transparent. Den freizuhaltenden
+  // Platz berücksichtigen die Screens über SafeArea.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarDividerColor: Colors.transparent,
     ),
   );
   runApp(const AriseApp());

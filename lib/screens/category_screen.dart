@@ -147,124 +147,127 @@ class _CategoryScreenState extends State<CategoryScreen> {
           child: Container(height: 1, color: const Color(0xFF1E1E1E)),
         ),
       ),
-      body: _exercises.isEmpty
-          ? const Center(
-              child: Text(
-                'Keine Übungen vorhanden.\nTippe + um eine hinzuzufügen.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white24, fontSize: 15),
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.only(top: 8, bottom: 80),
-              itemCount: _exercises.length,
-              separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: Color(0xFF1A1A1A)),
-              itemBuilder: (ctx, i) {
-                final ex = _exercises[i];
-                final done = ex.isDoneToday;
+      body: SafeArea(
+        top: false,
+        child: _exercises.isEmpty
+            ? const Center(
+                child: Text(
+                  'Keine Übungen vorhanden.\nTippe + um eine hinzuzufügen.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white24, fontSize: 15),
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.only(top: 8, bottom: 80),
+                itemCount: _exercises.length,
+                separatorBuilder: (_, _) =>
+                    const Divider(height: 1, color: Color(0xFF1A1A1A)),
+                itemBuilder: (ctx, i) {
+                  final ex = _exercises[i];
+                  final done = ex.isDoneToday;
 
-                return Dismissible(
-                  key: Key(ex.id),
-                  direction: DismissDirection.endToStart,
-                  onDismissed: (_) => _deleteExercise(ex),
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 28),
-                    color: Colors.black,
-                    child: const Icon(
-                      Icons.delete_outline,
-                      color: Color(0xFF666666),
-                      size: 20,
+                  return Dismissible(
+                    key: Key(ex.id),
+                    direction: DismissDirection.endToStart,
+                    onDismissed: (_) => _deleteExercise(ex),
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 28),
+                      color: Colors.black,
+                      child: const Icon(
+                        Icons.delete_outline,
+                        color: Color(0xFF666666),
+                        size: 20,
+                      ),
                     ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        // Checkbox
-                        GestureDetector(
-                          onTap: () => _toggle(ex),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: done ? Colors.white : Colors.white24,
-                                width: 1.5,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          // Checkbox
+                          GestureDetector(
+                            onTap: () => _toggle(ex),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: done ? Colors.white : Colors.white24,
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                                color: done ? Colors.white : Colors.transparent,
                               ),
-                              borderRadius: BorderRadius.circular(4),
-                              color: done ? Colors.white : Colors.transparent,
-                            ),
-                            child: done
-                                ? const Icon(
-                                    Icons.check,
-                                    size: 14,
-                                    color: Colors.black,
-                                  )
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        // Name
-                        Expanded(
-                          child: Text(
-                            ex.name,
-                            style: TextStyle(
-                              color: done ? Colors.white30 : Colors.white,
-                              decoration: done
-                                  ? TextDecoration.lineThrough
+                              child: done
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 14,
+                                      color: Colors.black,
+                                    )
                                   : null,
-                              decorationColor: Colors.white30,
-                              fontSize: 15,
-                              fontWeight: done
-                                  ? FontWeight.w400
-                                  : FontWeight.w500,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Gewicht
-                        GestureDetector(
-                          onTap: () => _editWeight(ex),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: ex.maxWeight != null
-                                    ? Colors.white24
-                                    : Colors.white12,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
+                          const SizedBox(width: 16),
+                          // Name
+                          Expanded(
                             child: Text(
-                              ex.maxWeight != null
-                                  ? '${ex.maxWeight!.toStringAsFixed(ex.maxWeight! % 1 == 0 ? 0 : 1)} kg'
-                                  : '— kg',
+                              ex.name,
                               style: TextStyle(
-                                color: ex.maxWeight != null
-                                    ? Colors.white
-                                    : Colors.white24,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: 0.5,
+                                color: done ? Colors.white30 : Colors.white,
+                                decoration: done
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                                decorationColor: Colors.white30,
+                                fontSize: 15,
+                                fontWeight: done
+                                    ? FontWeight.w400
+                                    : FontWeight.w500,
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          // Gewicht
+                          GestureDetector(
+                            onTap: () => _editWeight(ex),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: ex.maxWeight != null
+                                      ? Colors.white24
+                                      : Colors.white12,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                ex.maxWeight != null
+                                    ? '${ex.maxWeight!.toStringAsFixed(ex.maxWeight! % 1 == 0 ? 0 : 1)} kg'
+                                    : '— kg',
+                                style: TextStyle(
+                                  color: ex.maxWeight != null
+                                      ? Colors.white
+                                      : Colors.white24,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addExercise,
         child: const Icon(Icons.add),

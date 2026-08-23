@@ -52,31 +52,33 @@ class _SplashScreenState extends State<SplashScreen>
       return const StartScreen();
     }
     return Scaffold(
-      body: Center(
-        child: FadeTransition(
-          opacity: _fade,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              Text(
-                'ARISE',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 8,
+      body: SafeArea(
+        child: Center(
+          child: FadeTransition(
+            opacity: _fade,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Text(
+                  'ARISE',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 8,
+                  ),
                 ),
-              ),
-              SizedBox(height: 24),
-              SizedBox(
-                width: 90,
-                child: LinearProgressIndicator(
-                  minHeight: 1,
-                  backgroundColor: Color(0xFF1E1E1E),
-                  valueColor: AlwaysStoppedAnimation(Colors.white24),
+                SizedBox(height: 24),
+                SizedBox(
+                  width: 90,
+                  child: LinearProgressIndicator(
+                    minHeight: 1,
+                    backgroundColor: Color(0xFF1E1E1E),
+                    valueColor: AlwaysStoppedAnimation(Colors.white24),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
