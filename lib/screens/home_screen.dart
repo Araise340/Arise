@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../state/app_data.dart';
+import '../state/app_scope.dart';
 import '../widgets/load_error_view.dart';
 import '../models/training_category.dart';
 import '../utils/id.dart';
-import '../services/storage_service.dart';
 import 'category_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -13,42 +14,21 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _storage = StorageService();
-  List<TrainingCategory> _categories = [];
-  bool _loading = true;
-  bool _loadError = false;
+  late AppData _data;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Einmalig merken. Ein Zugriff über den Kontext während des
+    // Abbaus eines Kind-Screens (dessen dispose() onChanged aufruft)
+    // würde sonst eine Abhängigkeit im falschen Moment registrieren.
+    _data = AppScope.of(context);
   }
 
-  Future<void> _load() async {
-    try {
-      final loaded = await _storage.loadCategories();
-      if (!mounted) return;
-      setState(() {
-        _categories = loaded;
-        _loadError = false;
-        _loading = false;
-      });
-    } catch (_) {
-      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
-      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
-      // damit der gespeicherte Stand erhalten bleibt.
-      if (!mounted) return;
-      setState(() {
-        _loadError = true;
-        _loading = false;
-      });
-    }
-  }
+  List<TrainingCategory> get _categories => _data.trainingCategories;
+  bool get _loadError => _data.hasError(Domain.training);
 
-  Future<void> _save() async {
-    if (_loadError) return;
-    await _storage.saveCategories(_categories);
-  }
+  Future<void> _save() => _data.save(Domain.training);
 
   void _addCategory() {
     final controller = TextEditingController();
@@ -145,22 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       body: _loadError
-          ? LoadErrorView(
-              onRetry: () {
-                setState(() {
-                  _loading = true;
-                  _loadError = false;
-                });
-                _load();
-              },
-            )
-          : _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 1,
-              ),
-            )
+          ? LoadErrorView(onRetry: () => _data.reload(Domain.training))
           : _categories.isEmpty
           ? const Center(
               child: Text(
@@ -188,7 +153,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         builder: (_) => CategoryScreen(
                           category: cat,
                           onChanged: () {
-                            setState(() {});
+                            // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
+                            // Dann kann dieser Screen bereits abgebaut sein — speichern
+                            // muss trotzdem passieren, damit die letzte Eingabe nicht
+                            // verloren geht.
+                            if (mounted) setState(() {});
                             _save();
                           },
                         ),

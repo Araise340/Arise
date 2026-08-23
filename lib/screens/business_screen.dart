@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../state/app_data.dart';
+import '../state/app_scope.dart';
 import '../widgets/load_error_view.dart';
 import '../models/business_idea.dart';
 import '../utils/id.dart';
-import '../services/business_storage_service.dart';
 
 class BusinessScreen extends StatefulWidget {
   const BusinessScreen({super.key});
@@ -12,42 +13,21 @@ class BusinessScreen extends StatefulWidget {
 }
 
 class _BusinessScreenState extends State<BusinessScreen> {
-  final _storage = BusinessStorageService();
-  List<BusinessIdea> _ideas = [];
-  bool _loading = true;
-  bool _loadError = false;
+  late AppData _data;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Einmalig merken. Ein Zugriff über den Kontext während des
+    // Abbaus eines Kind-Screens (dessen dispose() onChanged aufruft)
+    // würde sonst eine Abhängigkeit im falschen Moment registrieren.
+    _data = AppScope.of(context);
   }
 
-  Future<void> _load() async {
-    try {
-      final loaded = await _storage.loadIdeas();
-      if (!mounted) return;
-      setState(() {
-        _ideas = loaded;
-        _loadError = false;
-        _loading = false;
-      });
-    } catch (_) {
-      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
-      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
-      // damit der gespeicherte Stand erhalten bleibt.
-      if (!mounted) return;
-      setState(() {
-        _loadError = true;
-        _loading = false;
-      });
-    }
-  }
+  List<BusinessIdea> get _ideas => _data.businessIdeas;
+  bool get _loadError => _data.hasError(Domain.business);
 
-  Future<void> _save() async {
-    if (_loadError) return;
-    await _storage.saveIdeas(_ideas);
-  }
+  Future<void> _save() => _data.save(Domain.business);
 
   void _addIdea() {
     final controller = TextEditingController();
@@ -176,22 +156,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         ),
       ),
       body: _loadError
-          ? LoadErrorView(
-              onRetry: () {
-                setState(() {
-                  _loading = true;
-                  _loadError = false;
-                });
-                _load();
-              },
-            )
-          : _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 1,
-              ),
-            )
+          ? LoadErrorView(onRetry: () => _data.reload(Domain.business))
           : Column(
               children: [
                 if (_ideas.isNotEmpty)

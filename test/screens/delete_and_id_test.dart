@@ -8,7 +8,7 @@ import 'package:arise/screens/business_screen.dart';
 import 'package:arise/services/habit_storage_service.dart';
 import 'package:arise/services/business_storage_service.dart';
 
-Widget _wrap(Widget child) => MaterialApp(home: child);
+import '../helpers.dart';
 
 Future<void> _seedHabits(List<String> namen) async {
   SharedPreferences.setMockInitialValues({});
@@ -24,7 +24,7 @@ void main() {
     ) async {
       await _seedHabits(['Alpha', 'Beta', 'Gamma']);
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
       expect(find.text('Beta'), findsOneWidget);
 
@@ -39,7 +39,7 @@ void main() {
     testWidgets('die Löschung wird korrekt persistiert', (tester) async {
       await _seedHabits(['Alpha', 'Beta', 'Gamma']);
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
       await tester.drag(find.text('Beta'), const Offset(-600, 0));
       await tester.pumpAndSettle();
@@ -53,7 +53,7 @@ void main() {
     ) async {
       await _seedHabits(['Alpha', 'Beta', 'Gamma', 'Delta']);
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       await tester.drag(find.text('Beta'), const Offset(-600, 0));
@@ -67,7 +67,9 @@ void main() {
 
     testWidgets('Business: Wischen löscht die richtige Idee', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      await tester.pumpWidget(_wrap(const BusinessScreen()));
+      await tester.pumpWidget(
+        (await withAppData(const BusinessScreen())).widget,
+      );
       await tester.pumpAndSettle();
 
       for (final t in ['Erste', 'Zweite', 'Dritte']) {
@@ -91,7 +93,9 @@ void main() {
     testWidgets('mehrere Einträge in derselben Millisekunde bekommen '
         'unterschiedliche IDs', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      await tester.pumpWidget(_wrap(const BusinessScreen()));
+      await tester.pumpWidget(
+        (await withAppData(const BusinessScreen())).widget,
+      );
       await tester.pumpAndSettle();
 
       // Absicherung gegen doppelte Dismissible-Keys. Die eigentliche

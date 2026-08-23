@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../state/app_data.dart';
+import '../state/app_scope.dart';
 import '../widgets/load_error_view.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../models/dream_entry.dart';
 import '../utils/date_utils.dart' as du;
-import '../services/dream_storage_service.dart';
 import 'dream_detail_screen.dart';
 
 class DreamsScreen extends StatefulWidget {
@@ -14,12 +15,21 @@ class DreamsScreen extends StatefulWidget {
 }
 
 class _DreamsScreenState extends State<DreamsScreen> {
-  final _storage = DreamStorageService();
-  Map<String, DreamEntry> _entries = {};
+  late AppData _data;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Einmalig merken. Ein Zugriff über den Kontext während des
+    // Abbaus eines Kind-Screens (dessen dispose() onChanged aufruft)
+    // würde sonst eine Abhängigkeit im falschen Moment registrieren.
+    _data = AppScope.of(context);
+  }
+
+  Map<String, DreamEntry> get _entries => _data.dreams;
   DateTime _selectedDay = DateTime.now();
   DateTime _focusedDay = DateTime.now();
-  bool _loading = true;
-  bool _loadError = false;
+  bool get _loadError => _data.hasError(Domain.dreams);
 
   static const _monthNames = [
     'Januar',
@@ -51,37 +61,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
   ];
   static const _weekdaysShort = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final loaded = await _storage.loadEntries();
-      if (!mounted) return;
-      setState(() {
-        _entries = loaded;
-        _loadError = false;
-        _loading = false;
-      });
-    } catch (_) {
-      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
-      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
-      // damit der gespeicherte Stand erhalten bleibt.
-      if (!mounted) return;
-      setState(() {
-        _loadError = true;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    if (_loadError) return;
-    await _storage.saveEntries(_entries);
-  }
+  Future<void> _save() => _data.save(Domain.dreams);
 
   static String _dateKey(DateTime day) => du.dateKey(day);
 
@@ -102,7 +82,11 @@ class _DreamsScreenState extends State<DreamsScreen> {
           entry: _entries[key]!,
           title: _dayTitle(day),
           onChanged: () {
-            setState(() {});
+            // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
+            // Dann kann dieser Screen bereits abgebaut sein — speichern
+            // muss trotzdem passieren, damit die letzte Eingabe nicht
+            // verloren geht.
+            if (mounted) setState(() {});
             _save();
           },
         ),
@@ -129,22 +113,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
         ),
       ),
       body: _loadError
-          ? LoadErrorView(
-              onRetry: () {
-                setState(() {
-                  _loading = true;
-                  _loadError = false;
-                });
-                _load();
-              },
-            )
-          : _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 1,
-              ),
-            )
+          ? LoadErrorView(onRetry: () => _data.reload(Domain.dreams))
           : Column(
               children: [
                 TableCalendar(

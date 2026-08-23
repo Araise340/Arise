@@ -33,8 +33,13 @@ class _NoteDetailScreenState extends State<NoteDetailScreen> {
     // Finales Speichern beim Verlassen
     widget.category.content = _controller.text;
     widget.category.lastModified = DateTime.now();
-    widget.onChanged();
     _controller.dispose();
+    // onChanged nicht synchron aus dispose() heraus aufrufen: in dieser Phase
+    // ist der Widget-Baum gesperrt, und der Eltern-Screen würde beim setState
+    // werfen. Die Daten oben stehen bereits im Modell; nur die Benachrichtigung
+    // wird hinter den Frame verschoben.
+    final benachrichtigen = widget.onChanged;
+    WidgetsBinding.instance.addPostFrameCallback((_) => benachrichtigen());
     super.dispose();
   }
 
@@ -67,11 +72,15 @@ class _NoteDetailScreenState extends State<NoteDetailScreen> {
                     width: 10,
                     height: 10,
                     child: CircularProgressIndicator(
-                        strokeWidth: 1.5, color: Colors.white38),
+                      strokeWidth: 1.5,
+                      color: Colors.white38,
+                    ),
                   ),
                   SizedBox(width: 8),
-                  Text('Speichern ...',
-                      style: TextStyle(color: Colors.white38, fontSize: 12)),
+                  Text(
+                    'Speichern ...',
+                    style: TextStyle(color: Colors.white38, fontSize: 12),
+                  ),
                 ],
               ),
             ),

@@ -7,7 +7,7 @@ import 'package:arise/screens/business_screen.dart';
 import 'package:arise/screens/todos_screen.dart';
 import 'package:arise/widgets/load_error_view.dart';
 
-Widget _wrap(Widget child) => MaterialApp(home: child);
+import '../helpers.dart';
 
 void main() {
   group('Defekte gespeicherte Daten blockieren die App nicht', () {
@@ -16,7 +16,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({'habits': 'kein-json{{{'});
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       expect(
@@ -32,7 +32,9 @@ void main() {
         'business_ideas': '{nicht: liste}',
       });
 
-      await tester.pumpWidget(_wrap(const BusinessScreen()));
+      await tester.pumpWidget(
+        (await withAppData(const BusinessScreen())).widget,
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -42,7 +44,7 @@ void main() {
     testWidgets('TodosScreen ebenso', (tester) async {
       SharedPreferences.setMockInitialValues({'todo_items': '<<<kaputt>>>'});
 
-      await tester.pumpWidget(_wrap(const TodosScreen()));
+      await tester.pumpWidget((await withAppData(const TodosScreen())).widget);
       await tester.pumpAndSettle();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -55,7 +57,7 @@ void main() {
       // valides JSON, aber 'name' fehlt -> Cast in fromJson wirft
       SharedPreferences.setMockInitialValues({'habits': '[{"id":"a"}]'});
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       expect(find.byType(LoadErrorView), findsOneWidget);
@@ -66,7 +68,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({'habits': 'kaputt'});
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       expect(find.byType(FloatingActionButton), findsNothing);
@@ -76,7 +78,7 @@ void main() {
       const kaputt = 'kaputt';
       SharedPreferences.setMockInitialValues({'habits': kaputt});
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       final prefs = await SharedPreferences.getInstance();
@@ -92,7 +94,7 @@ void main() {
     testWidgets('leerer Speicher zeigt normalen Leerzustand', (tester) async {
       SharedPreferences.setMockInitialValues({});
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       expect(find.byType(LoadErrorView), findsNothing);
@@ -104,7 +106,7 @@ void main() {
         'habits': '[{"id":"1","name":"Laufen","isDone":false,"streak":3}]',
       });
 
-      await tester.pumpWidget(_wrap(const HabitsScreen()));
+      await tester.pumpWidget((await withAppData(const HabitsScreen())).widget);
       await tester.pumpAndSettle();
 
       expect(find.byType(LoadErrorView), findsNothing);

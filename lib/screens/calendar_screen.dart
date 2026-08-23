@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../state/app_data.dart';
+import '../state/app_scope.dart';
 import '../widgets/load_error_view.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../models/calendar_event.dart';
 import '../utils/id.dart';
-import '../services/calendar_storage_service.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -13,12 +14,21 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  final _storage = CalendarStorageService();
-  List<CalendarEvent> _events = [];
+  late AppData _data;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Einmalig merken. Ein Zugriff über den Kontext während des
+    // Abbaus eines Kind-Screens (dessen dispose() onChanged aufruft)
+    // würde sonst eine Abhängigkeit im falschen Moment registrieren.
+    _data = AppScope.of(context);
+  }
+
+  List<CalendarEvent> get _events => _data.calendarEvents;
   DateTime _selectedDay = DateTime.now();
   DateTime _focusedDay = DateTime.now();
-  bool _loading = true;
-  bool _loadError = false;
+  bool get _loadError => _data.hasError(Domain.calendar);
 
   static const _monthNames = [
     'Januar',
@@ -50,37 +60,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   ];
   static const _weekdaysShort = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final loaded = await _storage.loadEvents();
-      if (!mounted) return;
-      setState(() {
-        _events = loaded;
-        _loadError = false;
-        _loading = false;
-      });
-    } catch (_) {
-      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
-      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
-      // damit der gespeicherte Stand erhalten bleibt.
-      if (!mounted) return;
-      setState(() {
-        _loadError = true;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    if (_loadError) return;
-    await _storage.saveEvents(_events);
-  }
+  Future<void> _save() => _data.save(Domain.calendar);
 
   List<CalendarEvent> _eventsForDay(DateTime day) {
     final key = CalendarEvent.dateKey(day);
@@ -211,22 +191,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
       ),
       body: _loadError
-          ? LoadErrorView(
-              onRetry: () {
-                setState(() {
-                  _loading = true;
-                  _loadError = false;
-                });
-                _load();
-              },
-            )
-          : _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 1,
-              ),
-            )
+          ? LoadErrorView(onRetry: () => _data.reload(Domain.calendar))
           : Column(
               children: [
                 TableCalendar(

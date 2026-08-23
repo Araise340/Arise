@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../state/app_data.dart';
+import '../state/app_scope.dart';
 import '../widgets/load_error_view.dart';
 import '../models/note_category.dart';
 import '../utils/id.dart';
-import '../services/notes_storage_service.dart';
 import 'note_detail_screen.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -13,42 +14,21 @@ class NotesScreen extends StatefulWidget {
 }
 
 class _NotesScreenState extends State<NotesScreen> {
-  final _storage = NotesStorageService();
-  List<NoteCategory> _categories = [];
-  bool _loading = true;
-  bool _loadError = false;
+  late AppData _data;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Einmalig merken. Ein Zugriff über den Kontext während des
+    // Abbaus eines Kind-Screens (dessen dispose() onChanged aufruft)
+    // würde sonst eine Abhängigkeit im falschen Moment registrieren.
+    _data = AppScope.of(context);
   }
 
-  Future<void> _load() async {
-    try {
-      final loaded = await _storage.loadNoteCategories();
-      if (!mounted) return;
-      setState(() {
-        _categories = loaded;
-        _loadError = false;
-        _loading = false;
-      });
-    } catch (_) {
-      // Defekte oder migrierte Daten dürfen die App nicht blockieren.
-      // Der Screen zeigt einen Hinweis und speichert nicht mehr,
-      // damit der gespeicherte Stand erhalten bleibt.
-      if (!mounted) return;
-      setState(() {
-        _loadError = true;
-        _loading = false;
-      });
-    }
-  }
+  List<NoteCategory> get _categories => _data.noteCategories;
+  bool get _loadError => _data.hasError(Domain.notes);
 
-  Future<void> _save() async {
-    if (_loadError) return;
-    await _storage.saveNoteCategories(_categories);
-  }
+  Future<void> _save() => _data.save(Domain.notes);
 
   void _addCategory() {
     final controller = TextEditingController();
@@ -155,22 +135,7 @@ class _NotesScreenState extends State<NotesScreen> {
         ),
       ),
       body: _loadError
-          ? LoadErrorView(
-              onRetry: () {
-                setState(() {
-                  _loading = true;
-                  _loadError = false;
-                });
-                _load();
-              },
-            )
-          : _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 1,
-              ),
-            )
+          ? LoadErrorView(onRetry: () => _data.reload(Domain.notes))
           : _categories.isEmpty
           ? const Center(
               child: Text(
@@ -199,7 +164,11 @@ class _NotesScreenState extends State<NotesScreen> {
                         builder: (_) => NoteDetailScreen(
                           category: cat,
                           onChanged: () {
-                            setState(() {});
+                            // Der Detail-Screen ruft das auch aus seinem dispose() heraus.
+                            // Dann kann dieser Screen bereits abgebaut sein — speichern
+                            // muss trotzdem passieren, damit die letzte Eingabe nicht
+                            // verloren geht.
+                            if (mounted) setState(() {});
                             _save();
                           },
                         ),
